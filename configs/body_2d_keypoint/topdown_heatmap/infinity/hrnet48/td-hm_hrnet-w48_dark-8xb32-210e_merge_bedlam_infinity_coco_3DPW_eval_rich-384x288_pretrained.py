@@ -2,23 +2,11 @@ _base_ = ["../../../../_base_/default_runtime.py"]
 
 
 used_data_keys=[
-        "nose",
-        "left_eye",
-        "right_eye",
-        "left_ear",
-        "right_ear",
-        "left_shoulder",
-        "right_shoulder",
-        "left_elbow",
-        "right_elbow",
-        "left_wrist",
-        "right_wrist",
-        "left_hip",
-        "right_hip",
-        "left_knee",
-        "right_knee",
-        "left_ankle",
-        "right_ankle",
+        "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
+        "11", "12", "13", "14", "15", "16", "17", "18", "19", "20",
+        "21", "22", "23", "24", "25", "26", "27", "28", "29", "30",
+        "31", "32", "33", "34", "35", "36", "37", "38", "39", "40",
+        "41", "42", "43", "44",
         "sternum",
         "rshoulder",
         "lshoulder",
@@ -64,6 +52,7 @@ optim_wrapper = dict(
     optimizer=dict(
         type="Adam",
         lr=5e-4,
+        weight_decay=1e-4,
     )
 )
 
@@ -87,7 +76,7 @@ auto_scale_lr = dict(base_batch_size=512)
 
 # hooks
 default_hooks = dict(
-    checkpoint=dict(save_best="infinity/AP", rule="greater", max_keep_ckpts=2)
+    checkpoint=dict(save_best="at0.05_/PCK", rule="greater", max_keep_ckpts=2)
 )
 
 # codec settings
@@ -111,6 +100,7 @@ model = dict(
     backbone=dict(
         type="HRNet",
         in_channels=3,
+        frozen_stages=2,  # Freeze all 4 stages (entire backbone)
         extra=dict(
             stage1=dict(
                 num_modules=1,
@@ -143,7 +133,7 @@ model = dict(
         ),
         init_cfg=dict(
             type="Pretrained",
-            checkpoint="/scratch/users/yonigoz/mmpose_data/ckpts/hrnet/"
+            checkpoint="/data/hxie3/ckpts/hrnet/"
             "td-hm_hrnet-w48_dark-8xb32-210e_coco-384x288-39c3c381_20220916.pth",
             prefix="backbone",
         ),
@@ -164,86 +154,19 @@ model = dict(
 )
 
 
-# base dataset settings
 dataset_type = "InfinityDataset"
 data_mode = "topdown"
-data_root = "/scratch/users/yonigoz/infinity_datasets/"
+data_root = "/data/swap/GenHMR2.0/GenHMR/genhmr_data/train/bedlam/"
 
-dataset_infinity = dict(
-    type=dataset_type,
-    data_root=data_root,
-    data_mode=data_mode,
-    ann_file="combined_dataset_15fps/train/annotations.json",
-    data_prefix=dict(img=""),
-    pipeline=[],
-    used_data_keys=used_data_keys,
-)
-
-dataset_type = "InfinityDataset"
-data_mode = "topdown"
-data_root = "/scratch/users/yonigoz/BEDLAM/data/"
-
-dataset_bedlam = dict(
-    type=dataset_type,
-    data_root=data_root,
-    data_mode=data_mode,
-    ann_file="train_annotations.json",
-    data_prefix=dict(img="training_images/"),
-    pipeline=[],
-    used_data_keys=used_data_keys,
-)
-
-dataset_type = "InfinityDataset"
-data_mode = "topdown"
-data_root = "/scratch/users/yonigoz/"
-
-dataset_3DPW = dict(
-    type=dataset_type,
-    data_root=data_root,
-    data_mode=data_mode,
-    ann_file="3DPW/train_annotations.json",
-    data_prefix=dict(img=""),
-    pipeline=[],
-    used_data_keys=used_data_keys,
-)
-
-dataset_type = "CocoDataset"
-data_mode = "topdown"
-data_root = "/scratch/users/yonigoz/coco_dataset"
-
-
-dataset_coco = dict(
-    type=dataset_type,
-    data_root=data_root,
-    data_mode=data_mode,
-    ann_file="annotations/person_keypoints_train2017.json",
-    data_prefix=dict(img="images/train2017/"),
-    pipeline=[
-        dict(
-            type="KeypointConverter",
-            num_keypoints=len(used_data_keys),
-            mapping=[
-                (0, 0),
-                (1, 1),
-                (2, 2),
-                (3, 3),
-                (4, 4),
-                (5, 5),
-                (6, 6),
-                (7, 7),
-                (8, 8),
-                (9, 9),
-                (10, 10),
-                (11, 11),
-                (12, 12),
-                (13, 13),
-                (14, 14),
-                (15, 15),
-                (16, 16),
-            ],
-        )
-    ],
-)
+# dataset_bedlam_train = dict(
+#     type=dataset_type,
+#     data_root=data_root,
+#     data_mode=data_mode,
+#     ann_file="annotations_train_corrected.json",
+#     data_prefix=dict(img="extracted_images/"),
+#     pipeline=[],
+#     used_data_keys=used_data_keys,
+# )
 
 # pipelines
 train_pipeline = [
@@ -264,20 +187,24 @@ val_pipeline = [
 ]
 test_pipeline = val_pipeline
 
-combined_dataset = dict(
-    type="CombinedDataset",
-    metainfo=dict(from_file="configs/_base_/datasets/infinity.py"),
-    datasets=[dataset_infinity, dataset_bedlam, dataset_3DPW, dataset_coco],
-    pipeline=train_pipeline,
-    used_data_keys=used_data_keys,
-    test_mode=False,
+custom_metainfo = dict(
+    dataset_name="custom_bedlam",
+    keypoint_info={i: dict(name=n, id=i, swap=n) for i, n in enumerate(used_data_keys)},
+    skeleton_info={},                    # no links -> nothing to map
+    joint_weights=[1.0] * len(used_data_keys),
+    sigmas=[0.05] * len(used_data_keys),
 )
 
-train_sampler = dict(
-    type="MultiSourceSampler",
-    batch_size=32,
-    source_ratio=[1, 1, 1, 1],
-    shuffle=True,
+train_dataset = dict(
+    type=dataset_type,
+    data_root=data_root,
+    data_mode=data_mode,
+    ann_file="annotations_train_corrected.json",
+    data_prefix=dict(img="extracted_images/"),
+    pipeline=train_pipeline,
+    used_data_keys=used_data_keys,
+    metainfo=custom_metainfo,            # ← add this
+    test_mode=False,
 )
 
 # data loaders
@@ -285,15 +212,9 @@ train_dataloader = dict(
     batch_size=32,
     num_workers=4,
     persistent_workers=True,
-    sampler=train_sampler,
-    dataset=combined_dataset,
+    shuffle=True,
+    dataset=train_dataset,
 )
-
-
-dataset_type = "InfinityDataset"
-data_mode = "topdown"
-data_root = ""
-# data_root = "/scratch/users/yonigoz/BEDLAM/data/"
 
 val_dataloader = dict(
     batch_size=32,
@@ -305,11 +226,11 @@ val_dataloader = dict(
         type=dataset_type,
         data_root=data_root,
         data_mode=data_mode,
-        ann_file="/scratch/users/yonigoz/RICH/downsampled/val_annotations.json",
-        # data_prefix=dict(img="eval_images/"),
-        data_prefix=dict(img=""),
+        ann_file="annotations_val_corrected.json",
+        data_prefix=dict(img="extracted_images/"),
         test_mode=True,
         pipeline=val_pipeline,
+        metainfo=custom_metainfo,
         used_data_keys=used_data_keys,
     ),
 )
@@ -336,7 +257,7 @@ val_evaluator = [
     #     used_data_keys=used_data_keys,
     # ),
     dict(
-        type="PCKAccuracy", prefix="at0.05_",
+        type="PCKAccuracy", thr=0.05, prefix="at0.05_",
     ),
     dict(
         type="PCKAccuracy", thr=0.1, prefix="at0.1_"
@@ -351,15 +272,15 @@ test_evaluator = val_evaluator
 # visualizer
 vis_backends = [
     dict(type="LocalVisBackend"),
-    # dict(type='TensorboardVisBackend'),
-    dict(
-        type="WandbVisBackend",
-        init_kwargs=dict(
-            project="synthetic_finetuning",
-            entity="yonigoz",
-            name="merge_bedlam_infinity_coco_3DPW_eval_bedlam/HRNet/w48_dark_pretrained",
-        ),
-    ),
+    dict(type='TensorboardVisBackend'),
+    # dict(
+    #     type="WandbVisBackend",
+    #     init_kwargs=dict(
+    #         project="dense_pose_2d_estimation",
+    #         entity="hxie3",
+    #         # name="hrnet/w48_dark_pretrained",
+    #     ),
+    # ),
 ]
 visualizer = dict(
     type="PoseLocalVisualizer", vis_backends=vis_backends, name="visualizer"
@@ -367,11 +288,11 @@ visualizer = dict(
 
 default_hooks = dict(
     timer=dict(type="IterTimerHook"),
-    logger=dict(type="LoggerHook", interval=1000),
+    logger=dict(type="LoggerHook", interval=500),
     param_scheduler=dict(type="ParamSchedulerHook"),
-    checkpoint=dict(save_best="infinity/AP", rule="greater", max_keep_ckpts=2),
+    checkpoint=dict(save_best="at0.05_/PCK", rule="greater", max_keep_ckpts=2),
     sampler_seed=dict(type="DistSamplerSeedHook"),
-    # visualization=dict(type="PoseVisualizationHook", enable=True, interval=500),
+    visualization=dict(type="PoseVisualizationHook", enable=True, interval=1000),
 )
 
-work_dir = "/scratch/users/yonigoz/mmpose_data/work_dirs/merge_bedlam_infinity_coco_3DPW_eval_bedlam_final/HRNet/w48_dark_pretrained"
+work_dir = "/data/hxie3/ckpts/hrnet/train_with_freeze_stages_2"

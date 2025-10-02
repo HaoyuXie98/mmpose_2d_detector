@@ -41,8 +41,8 @@ class InfinityDataset(BaseCocoStyleDataset):
 
         # select keypoints to be used in training
         self.used_data_keys = used_data_keys
-        metainfo = self._check_metainfo(used_data_keys)
-
+        # metainfo = self._check_metainfo(used_data_keys)
+        metainfo = metainfo if metainfo is not None else self._check_metainfo(used_data_keys)
         super().__init__(
             ann_file=ann_file,
             bbox_file = bbox_file,
@@ -147,7 +147,13 @@ class InfinityDataset(BaseCocoStyleDataset):
         bbox = np.array([x1, y1, x2, y2], dtype=np.float32).reshape(1, 4)
 
         # keypoints in shape [1, K, 2] and keypoints_visible in [1, K]
-        keypoints_list = deepcopy(ann["coco_keypoints"])
+        keypoints_list = []
+        # COCO keypoints first (provided as dict with numeric string keys)
+        # for coco_kpt_id in sorted(ann["coco_keypoints"].keys(), key=lambda k: int(k)):
+        #     kp = ann["coco_keypoints"][coco_kpt_id]
+        #     keypoints_list += [kp["x"], kp["y"], kp["v"]]
+
+        # Additional keypoints next, filtered by used_data_keys if provided
         for ipt, name in enumerate(self.infinity_keypoints_name):
             if self.used_data_keys is None or name in self.used_data_keys:
                 keypoints_list += [
@@ -155,7 +161,7 @@ class InfinityDataset(BaseCocoStyleDataset):
                     ann["keypoints"][name]["y"],
                     ann["keypoints"][name]["v"],
                 ]
-
+        
         _keypoints = np.array(keypoints_list, dtype=np.float32).reshape(1, -1, 3)
         keypoints = _keypoints[..., :2]
         keypoints_visible = np.minimum(1, _keypoints[..., 2])
@@ -164,7 +170,7 @@ class InfinityDataset(BaseCocoStyleDataset):
             num_keypoints = ann["num_keypoints"]
         else:
             num_keypoints = np.count_nonzero(keypoints.max(axis=2))
-
+        img["img_path"] = img["img_path"].replace('/png/', '/')
         data_info = {
             "img_id": ann["image_id"],
             "img_path": img["img_path"],

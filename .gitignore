@@ -136,3 +136,16 @@ docs/**/modelzoo.md
 *.pth
 
 *.DS_Store
+
+# Large model files and checkpoints
+*.pth
+*.ckpt
+*.pt
+vis_results.jpg
+
+# Temporary files
+*.tmp
+*.temp
+
+# Exclude mmcv subdirectory (embedded git repo)
+mmcv/

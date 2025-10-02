@@ -6,6 +6,8 @@ from .exlpose_dataset import ExlposeDataset
 from .humanart21_dataset import HumanArt21Dataset
 from .humanart_dataset import HumanArtDataset
 from .infinity_dataset import InfinityDataset
+from .infinity_dataset_44 import InfinityDataset as InfinityDataset44
+from .infinity_dataset_24 import InfinityDataset as InfinityDataset24         
 from .jhmdb_dataset import JhmdbDataset
 from .mhp_dataset import MhpDataset
 from .mpii_dataset import MpiiDataset
@@ -27,6 +29,7 @@ __all__ = [
     "PoseTrack18VideoDataset",
     "HumanArtDataset",
     "InfinityDataset",
+    "InfinityDataset44",
     'HumanArt21Dataset',
     'ExlposeDataset',
 ]
